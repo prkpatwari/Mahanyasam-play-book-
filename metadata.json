@@ -1,0 +1,6 @@
+{
+  "name": "Mahanyasam Interactive Playbook",
+  "description": "A serene sacred-minimalist study, chanting, and parayanam playbook for Sri Rudram Mahanyasam with Telugu, Devanagari, and English scripts, audio repeater, pravachana and video players, reference tables, cloud sync, and read-only sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

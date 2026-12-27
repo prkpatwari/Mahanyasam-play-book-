@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalUrl(mapData, key) {
+      return !(key in mapData) || (mapData[key] is string && mapData[key].size() <= 2000);
+    }
+
+    function isValidTableList(tables) {
+      return tables is list && tables.size() <= 10 && (
+        tables.size() == 0 || (tables[0] is map && tables[0].keys().hasAll(['id', 'title', 'headers', 'rows']))
+      );
+    }
+
+    function isValidMediaMap(media) {
+      return media is map
+        && media.keys().hasOnly([
+          'slokaAudioUrl',
+          'slokaAudioName',
+          'pravachanaAudioUrl',
+          'pravachanaAudioName',
+          'imageUrl',
+          'imageName',
+          'videoUrl',
+          'videoName'
+        ])
+        && isValidOptionalUrl(media, 'slokaAudioUrl')
+        && isValidOptionalUrl(media, 'slokaAudioName')
+        && isValidOptionalUrl(media, 'pravachanaAudioUrl')
+        && isValidOptionalUrl(media, 'pravachanaAudioName')
+        && isValidOptionalUrl(media, 'imageUrl')
+        && isValidOptionalUrl(media, 'imageName')
+        && isValidOptionalUrl(media, 'videoUrl')
+        && isValidOptionalUrl(media, 'videoName');
+    }
+
+    function isValidPlaybook(data) {
+      return data.keys().hasAll(['title', 'subtitle', 'ownerId', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'subtitle', 'ownerId', 'version', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.subtitle, 0, 300)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.version is number && data.version >= 1 && data.version <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChapter(data, pathPlaybookId) {
+      return data.keys().hasAll(['playbookId', 'ownerId', 'title', 'description', 'order', 'tables', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['playbookId', 'ownerId', 'title', 'description', 'order', 'tables', 'createdAt', 'updatedAt'])
+        && isValidId(data.playbookId)
+        && data.playbookId == pathPlaybookId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.description, 0, 500)
+        && data.order is number && data.order >= 0 && data.order <= 500
+        && isValidTableList(data.tables)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSloka(data, pathPlaybookId) {
+      return data.keys().hasAll([
+          'playbookId', 'chapterId', 'ownerId', 'title', 'order',
+          'telugu', 'devanagari', 'transliteration', 'meaning', 'notes',
+          'media', 'tables', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'playbookId', 'chapterId', 'ownerId', 'title', 'order',
+          'telugu', 'devanagari', 'transliteration', 'meaning', 'notes',
+          'media', 'tables', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.playbookId)
+        && data.playbookId == pathPlaybookId
+        && isValidId(data.chapterId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 200)
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && isValidString(data.telugu, 0, 12000)
+        && isValidString(data.devanagari, 0, 12000)
+        && isValidString(data.transliteration, 0, 12000)
+        && isValidString(data.meaning, 0, 20000)
+        && isValidString(data.notes, 0, 10000)
+        && isValidMediaMap(data.media)
+        && isValidTableList(data.tables)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedPlaybook(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'subtitle', 'chapters', 'slokas', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'subtitle', 'chapters', 'slokas', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.subtitle, 0, 300)
+        && data.chapters is list && data.chapters.size() <= 40
+        && (data.chapters.size() == 0 || data.chapters[0] is map)
+        && data.slokas is list && data.slokas.size() <= 150
+        && (data.slokas.size() == 0 || data.slokas[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function ownsParentPlaybook(playbookId) {
+      return exists(/databases/$(database)/documents/playbooks/$(playbookId))
+        && get(/databases/$(database)/documents/playbooks/$(playbookId)).data.ownerId == request.auth.uid;
+    }
+
+    match /playbooks/{playbookId} {
+      allow get: if isVerified() && isValidId(playbookId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(playbookId)
+        && isValidPlaybook(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(playbookId)
+        && isValidPlaybook(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'version', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(playbookId) && existing().ownerId == request.auth.uid;
+
+      match /chapters/{chapterId} {
+        allow get: if isVerified() && isValidId(playbookId) && isValidId(chapterId) && ownsParentPlaybook(playbookId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(playbookId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), playbookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsParentPlaybook(playbookId);
+        allow update: if isVerified()
+          && isValidId(playbookId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), playbookId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().playbookId == existing().playbookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'order', 'tables', 'updatedAt'])
+          && ownsParentPlaybook(playbookId);
+        allow delete: if isVerified() && isValidId(playbookId) && isValidId(chapterId) && ownsParentPlaybook(playbookId);
+      }
+
+      match /slokas/{slokaId} {
+        allow get: if isVerified() && isValidId(playbookId) && isValidId(slokaId) && ownsParentPlaybook(playbookId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(playbookId)
+          && isValidId(slokaId)
+          && isValidSloka(incoming(), playbookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsParentPlaybook(playbookId);
+        allow update: if isVerified()
+          && isValidId(playbookId)
+          && isValidId(slokaId)
+          && isValidSloka(incoming(), playbookId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().playbookId == existing().playbookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'chapterId', 'title', 'order', 'telugu', 'devanagari',
+            'transliteration', 'meaning', 'notes', 'media', 'tables', 'updatedAt'
+          ])
+          && ownsParentPlaybook(playbookId);
+        allow delete: if isVerified() && isValidId(playbookId) && isValidId(slokaId) && ownsParentPlaybook(playbookId);
+      }
+    }
+
+    // Public read-only shared snapshots by exact shareId only; no collection listing
+    match /sharedPlaybooks/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(shareId)
+        && isValidSharedPlaybook(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(shareId)
+        && isValidSharedPlaybook(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'chapters', 'slokas', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(shareId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

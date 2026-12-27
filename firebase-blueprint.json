@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Playbook": {
+      "title": "Playbook",
+      "description": "Root metadata document for a user-owned Mahanyasam Interactive Playbook.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subtitle", "ownerId", "version", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Ordered chapter tab inside a playbook, with optional chapter-level reference tables.",
+      "type": "object",
+      "properties": {
+        "playbookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "tables": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playbookId", "ownerId", "title", "description", "order", "tables", "createdAt", "updatedAt"]
+    },
+    "Sloka": {
+      "title": "Sloka",
+      "description": "Individual numbered sloka card with multi-script texts, notes, external media URLs, and reference tables.",
+      "type": "object",
+      "properties": {
+        "playbookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "order": { "type": "number" },
+        "telugu": { "type": "string", "maxLength": 12000 },
+        "devanagari": { "type": "string", "maxLength": 12000 },
+        "transliteration": { "type": "string", "maxLength": 12000 },
+        "meaning": { "type": "string", "maxLength": 20000 },
+        "notes": { "type": "string", "maxLength": 10000 },
+        "media": { "type": "object" },
+        "tables": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "playbookId",
+        "chapterId",
+        "ownerId",
+        "title",
+        "order",
+        "telugu",
+        "devanagari",
+        "transliteration",
+        "meaning",
+        "notes",
+        "media",
+        "tables",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedPlaybook": {
+      "title": "SharedPlaybook",
+      "description": "Published read-only snapshot of a playbook readable by exact share ID without authentication (no listing allowed).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "chapters": { "type": "array" },
+        "slokas": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subtitle", "chapters", "slokas", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/playbooks/{playbookId}": {
+      "schema": { "$ref": "#/entities/Playbook" },
+      "description": "User-owned playbook metadata documents."
+    },
+    "/playbooks/{playbookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Ordered chapters scoped under a parent playbook."
+    },
+    "/playbooks/{playbookId}/slokas/{slokaId}": {
+      "schema": { "$ref": "#/entities/Sloka" },
+      "description": "Ordered sloka cards scoped under a parent playbook."
+    },
+    "/sharedPlaybooks/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedPlaybook" },
+      "description": "Non-PII read-only published playbook snapshots accessed strictly by exact shareId."
+    }
+  }
+}

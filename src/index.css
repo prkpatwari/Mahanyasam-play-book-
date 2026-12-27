@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-canvas: #FAF7F2;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F3EDE3;
+    --bg-elevated: #FCF9F4;
+    --ink-primary: #2C2621;
+    --ink-secondary: #5C5248;
+    --ink-muted: #7C7064;
+    --accent: #C25E28;
+    --accent-hover: #A64D1E;
+    --accent-soft: #F7E8DE;
+    --gold-border: #D4AF37;
+    --hairline: rgba(140, 114, 72, 0.24);
+    --hairline-strong: rgba(212, 175, 55, 0.45);
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-telugu: 'Noto Sans Telugu', 'Plus Jakarta Sans', sans-serif;
+    --font-devanagari: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  .dark {
+    --bg-canvas: #171310;
+    --bg-surface: #211C18;
+    --bg-subtle: #2A231E;
+    --bg-elevated: #26201B;
+    --ink-primary: #F2EAE0;
+    --ink-secondary: #CFC2B2;
+    --ink-muted: #A49483;
+    --accent: #DF7A44;
+    --accent-hover: #E88E5C;
+    --accent-soft: rgba(223, 122, 68, 0.16);
+    --gold-border: #BFA043;
+    --hairline: rgba(212, 175, 55, 0.18);
+    --hairline-strong: rgba(212, 175, 55, 0.36);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-telugu {
+  font-family: var(--font-telugu);
+}
+
+.font-devanagari {
+  font-family: var(--font-devanagari);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sacred-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--hairline);
+}
+
+.sacred-gold-rule {
+  border-color: var(--hairline-strong);
+}
+
+.sacred-focus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Custom subtle range slider for audio progress */
+input[type="range"].sacred-slider {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean Print / Save as PDF layout */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  html,
+  body,
+  .dark,
+  .dark body {
+    background: #FFFFFF !important;
+    color: #1C1917 !important;
+    --bg-canvas: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F7F4EE;
+    --ink-primary: #1C1917;
+    --ink-secondary: #44403C;
+    --ink-muted: #57534E;
+    --hairline: #D6D3D1;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .sloka-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #D6D3D1 !important;
+    box-shadow: none !important;
+    margin-bottom: 16px !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
